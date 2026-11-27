@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRJ-12 Nhóm 30 | Dashboard Tương Tác Định Giá Ô Tô Cũ Craigslist</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg: #f0f5fa;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #d8e2ef;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --accent-raw: #ff5a36;
+      --accent-amber: #f59e0b;
+      --accent-emerald: #059669;
+      --accent-indigo: #4f46e5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(120deg, #0f172a 0%, #0369a1 55%, #0ea5e9 100%);
+      color: #ffffff;
+      padding: 26px 24px 22px;
+      box-shadow: 0 4px 18px rgba(2, 132, 199, 0.25);
+    }
+    .container { max-width: 1380px; margin: 0 auto; padding: 0 20px; }
+    .header-top {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .badge {
+      display: inline-block; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35);
+      padding: 4px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.3px;
+    }
+    h1 { font-size: 24px; font-weight: 800; margin-top: 8px; letter-spacing: -0.2px; }
+    .subtitle { font-size: 14px; color: #e0f2fe; margin-top: 4px; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px; margin: -18px auto 22px; position: relative; z-index: 2;
+    }
+    .kpi-card {
+      background: var(--card); border-radius: 12px; padding: 16px 18px;
+      border: 1px solid var(--border); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      border-top: 4px solid var(--primary);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(15, 23, 42, 0.1); }
+    .kpi-card.raw { border-top-color: var(--accent-raw); }
+    .kpi-card.emerald { border-top-color: var(--accent-emerald); }
+    .kpi-card.indigo { border-top-color: var(--accent-indigo); }
+    .kpi-card.amber { border-top-color: var(--accent-amber); }
+    .kpi-label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.4px; }
+    .kpi-val { font-size: 26px; font-weight: 800; margin: 4px 0 2px; color: var(--text); }
+    .kpi-sub { font-size: 12.5px; color: var(--muted); }
+
+    .tabs-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; align-items: center; justify-content: space-between;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      padding: 10px 18px; border-radius: 10px; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.active {
+      background: var(--primary); color: #ffffff; border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+    }
+
+    .tab-panel { display: none; animation: fadeIn 0.25s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .grid-2 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 18px; margin-bottom: 18px;
+    }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+    .chart-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px 18px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    .chart-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 8px;
+    }
+    .chart-title { font-size: 15.5px; font-weight: 800; color: var(--text); }
+    .chart-desc { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+    .ctrl-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
+      padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+    .plot-box { width: 100%; height: 370px; }
+
+    .insight-banner {
+      background: linear-gradient(90deg, #ecfeff, #eff6ff);
+      border-left: 5px solid var(--primary);
+      border-radius: 10px; padding: 13px 16px; margin-bottom: 18px; font-size: 13.5px;
+    }
+    footer {
+      text-align: center; padding: 22px 16px 32px; color: var(--muted); font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="header-top">
+        <span class="badge">UFM • PRJ-12 • NHÓM 30</span>
+        <span class="badge">Võ Lê Thiên Kỳ (2521001069) &amp; Nguyễn Vũ Anh Thư (2521001103)</span>
+      </div>
+      <h1>Dashboard Tương Tác: Định Giá Ô Tô Đã Qua Sử Dụng Trên Craigslist</h1>
+      <div class="subtitle">Đối chiếu trực quan Dữ liệu Chưa lọc (Master: 250.361 dòng) vs Đã lọc (ModelReady: 205.257 dòng), EDA &amp; Hiệu năng Machine Learning</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid">
+      <div class="kpi-card raw">
+        <div class="kpi-label">Dữ liệu chưa lọc (5 CSV)</div>
+        <div class="kpi-val" data-count="250361">250.361</div>
+        <div class="kpi-sub">42.349 dòng thiếu/lỗi giá • Mean bị kéo: 128.498 USD</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Dữ liệu đã lọc (ModelReady)</div>
+        <div class="kpi-val" data-count="205257">205.257</div>
+        <div class="kpi-sub">Giữ 81,98% mẫu • Phạm vi giá [500 – 250.000 USD]</div>
+      </div>
+      <div class="kpi-card emerald">
+        <div class="kpi-label">Mean sau lọc ngoại lai</div>
+        <div class="kpi-val">17.212 USD</div>
+        <div class="kpi-sub">Giảm 86,6% độ méo so với 128.498 USD • Med: 13.850 USD</div>
+      </div>
+      <div class="kpi-card indigo">
+        <div class="kpi-label">Tối ưu RAM (Category)</div>
+        <div class="kpi-val">-78,23%</div>
+        <div class="kpi-sub">Từ 105,25 MB xuống còn 22,91 MB trong DataFrame</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">Final Test (HGB)</div>
+        <div class="kpi-val">4.896,65 USD</div>
+        <div class="kpi-sub">MAE tốt nhất trên 41.052 mẫu Test • R² = 0,4484</div>
+      </div>
+    </section>
+
+    <div class="tabs-bar">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tab1', this)">1. So sánh Chưa lọc vs Đã lọc</button>
+        <button class="tab-btn" onclick="switchTab('tab2', this)">2. Khám phá Phân khúc (EDA)</button>
+        <button class="tab-btn" onclick="switchTab('tab3', this)">3. Mô hình &amp; Giải thích Sai số</button>
+      </div>
+    </div>
+
+    <!-- TAB 1 -->
+    <div id="tab1" class="tab-panel active">
+      <div class="insight-banner">
+        <strong>Phát hiện chính:</strong> Dữ liệu gốc chưa lọc có <strong>2.755 tin rao giá &gt; 250.000 USD</strong> (cao nhất tới <strong>53,95 triệu USD</strong>) kéo giá trung bình lên <strong>128.498 USD</strong> (gấp 9,2 lần trung vị 13.990 USD). Khi chỉ lọc phạm vi mục tiêu <code>[500 – 250.000 USD]</code> mà không xóa bản ghi thiếu features, tỷ lệ thiếu ở các cột đặc trưng và giá trung vị từng dòng xe hầu như không đổi.
+      </div>
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-head">
+            <div class="chart-title">Lưu lượng Lọc Dữ liệu (250.361 → 205.257 dòng)</div>
+          </div>
+          <div class="chart-desc">Bóc tách rõ 3 nhóm bị loại theo quy tắc giá mục tiêu; giữ nguyên 81,98% cỡ mẫu (&gt;200k dòng).</div>
+          <div id="chartRetention" class="plot-box"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <div class="chart-title">Phân phối Giá (thang log10) Chưa lọc vs Đã lọc</div>
+            <div class="ctrl-group">
+              <button class="pill active" onclick="renderHist('both', this)">Chồng lớp</button>
+              <button class="pill" onclick="renderHist('raw', this)">Chỉ chưa lọc</button>
+              <button class="pill" onclick="renderHist('ready', this)">Chỉ đã lọc</button>
+            </div>
+          </div>
+          <div class="chart-desc">Di chuột lên đuôi bên phải (&gt;$250k) để quan sát 2.755 ngoại lai cực đoan kéo lệch Mean.</div>
+          <div id="chartHist" class="plot-box"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <div class="chart-title">So sánh Tỷ lệ Missing (%) Trước và Sau Lọc</div>
+            <div class="ctrl-group">
+              <button class="pill active" onclick="renderMissing(9, this)">Top 9 biến</button>
+              <button class="pill" onclick="renderMissing(13, this)">Đủ 13 biến</button>
+            </div>
+          </div>
+          <div class="chart-desc">Biến mục tiêu <code>price</code> sạch 100% (16,92% → 0,00%), các features khác giữ nguyên phân bố thiếu.</div>
+          <div id="chartMissing" class="plot-box"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <div class="chart-title">Bảo toàn Giá trung vị &amp; Tỷ lệ Giữ mẫu theo Loại xe</div>
+            <div class="ctrl-group">
+              <button class="pill active" onclick="renderTypes(6, this)">Top 6</button>
+              <button class="pill" onclick="renderTypes(10, this)">Top 10</button>
+            </div>
+          </div>
+          <div class="chart-desc">Cấu trúc thị trường theo phân khúc xe ổn định tuyệt đối sau bước lọc phạm vi giá.</div>
+          <div id="chartTypes" class="plot-box"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2 -->
+    <div id="tab2" class="tab-panel">
+      <div class="insight-banner">
+        <strong>Tương quan &amp; Kiểm định (N = 205.257):</strong> <code>car_age</code> tương quan âm mạnh với giá (<strong>Spearman ρ = -0,689</strong>); <code>odometer</code> tương quan âm mức vừa (<strong>ρ = -0,551</strong>); kiểm định phi tham số Kruskal–Wallis trên 6 nhóm <code>condition</code> cho <strong>H = 9.150,29 (p &lt; 0,001; ε² = 0,084)</strong>.
+      </div>
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-head">
+            <div class="chart-title">Phân bố Số lượng Tin rao theo 6 Khoảng Giá (ModelReady)</div>
+          </div>
+          <div class="chart-desc">Hơn 67% tin rao tập trung dưới 20.000 USD; chỉ 1,08% nằm trong nhóm 50.000–250.000 USD.</div>
+          <div id="chartPriceRanges" class="plot-box"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <div class="chart-title">Top Hãng Xe Phổ Biến: Số lượng &amp; Giá Trung vị</div>
+            <div class="ctrl-group">
+              <button class="pill active" onclick="renderMfr(8, this)">Top 8</button>
+              <button class="pill" onclick="renderMfr(15, this)">Top 15</button>
+            </div>
+          </div>
+          <div class="chart-desc">So sánh quy mô tin rao và mặt bằng giá trung vị (USD) giữa các hãng lớn tại Mỹ.</div>
+          <div id="chartMfr" class="plot-box"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3 -->
+    <div id="tab3" class="tab-panel">
+      <div class="insight-banner">
+        <strong>Đánh giá Chống Rò rỉ (Train 123.144 / Val 41.061 / Test 41.052):</strong> Chọn <strong>Histogram Gradient Boosting</strong> theo MAE Validation (4.857,90 USD); sau khi fit lại trên Train+Val đạt <strong>MAE = 4.896,65 USD</strong>, <strong>RMSE = 11.259,10 USD</strong>, <strong>R² = 0,44838</strong> trên Final Test.
+      </div>
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-head">
+            <div class="chart-title">So sánh 4 Mô hình trên Tập Validation (n = 41.061)</div>
+            <div class="ctrl-group">
+              <button class="pill active" onclick="renderModels('mae_usd', this)">MAE (USD)</button>
+              <button class="pill" onclick="renderModels('rmse_usd', this)">RMSE (USD)</button>
+              <button class="pill" onclick="renderModels('r2', this)">R²</button>
+            </div>
+          </div>
+          <div class="chart-desc">HGB vượt trội ở cả MAE, RMSE và R² mà không dùng tập Test trong bước chọn mô hình.</div>
+          <div id="chartModels" class="plot-box"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <div class="chart-title">Sai số Final Test theo 6 Phân khúc Giá Thực tế</div>
+          </div>
+          <div class="chart-desc">Nhóm 5.000–9.999 USD có MAE thấp nhất (3.244 USD); nhóm &gt;50.000 USD sai số cao nhất (61.103 USD).</div>
+          <div id="chartErrPrice" class="plot-box"></div>
+        </div>
+
+        <div class="chart-card" style="grid-column: 1 / -1;">
+          <div class="chart-head">
+            <div class="chart-title">Permutation Importance Đầy đủ 12 Features trên Validation (n = 2.000, ± SD)</div>
+          </div>
+          <div class="chart-desc">Mức tăng MAE (USD) khi hoán vị ngẫu nhiên từng đặc trưng — <code>car_age</code> và <code>odometer</code> chi phối mạnh nhất.</div>
+          <div id="chartImp" class="plot-box" style="height: 410px;"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    PRJ-12 • Nhóm 30 (Võ Lê Thiên Kỳ &amp; Nguyễn Vũ Anh Thư) • GVHD: ThS. T.M. Tường • Trường Đại học Tài chính - Marketing (UFM)
+  </footer>
+
+  <script>
+    const D = {"dash": {"audit": {"raw_total": 250361, "ready_total": 205257, "unparseable": 38479, "below_500": 3870, "above_250k": 2755, "master_positive_n": 208012, "master_mean": 128498.45, "master_median": 13990.0, "master_max": 53950000.0, "ready_mean": 17212.23, "ready_median": 13850.0, "ready_max": 250000.0}, "hist": {"centers_log10": [2.5368, 2.6563, 2.7757, 2.8951, 3.0146, 3.134, 3.2534, 3.3728, 3.4923, 3.6117, 3.7311, 3.8506, 3.97, 4.0894, 4.2088, 4.3283, 4.4477, 4.5671, 4.6866, 4.806, 4.9254, 5.0448, 5.1643, 5.2837, 5.4031, 5.5226, 5.642, 5.7614, 5.8808, 6.0003, 6.1197, 6.2391, 6.3586, 6.478, 6.5974, 6.7168, 6.8363, 6.9557, 7.0751, 7.1946, 7.314, 7.4334, 7.5528, 7.6723], "price_labels": [344, 453, 597, 785, 1034, 1361, 1792, 2360, 3106, 4090, 5384, 7088, 9332, 12286, 16175, 21295, 28035, 36909, 48591, 63971, 84220, 110877, 145972, 192176, 253005, 333087, 438517, 577318, 760053, 1000628, 1317352, 1734325, 2283282, 3005996, 3957466, 5210100, 6859223, 9030334, 11888654, 15651701, 20605844, 27128094, 35714794, 47019393], "master_counts": [0, 414, 563, 876, 1026, 1849, 2579, 3650, 7545, 10086, 15917, 19376, 20711, 21517, 23211, 22754, 25332, 19836, 7184, 114, 124, 149, 161, 196, 184, 186, 177, 90, 131, 117, 169, 150, 180, 164, 177, 97, 118, 142, 116, 138, 159, 174, 133, 40], "ready_counts": [0, 414, 563, 876, 1026, 1849, 2579, 3650, 7545, 10086, 15917, 19376, 20711, 21517, 23211, 22754, 25332, 19836, 7184, 114, 124, 149, 161, 196, 87, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "missing": [{"col": "price", "master_pct": 16.92, "ready_pct": 0.0, "master_cnt": 42349, "ready_cnt": 0}, {"col": "condition", "master_pct": 47.0, "ready_pct": 47.19, "master_cnt": 117671, "ready_cnt": 96862}, {"col": "drive", "master_pct": 40.33, "ready_pct": 40.48, "master_cnt": 100969, "ready_cnt": 83097}, {"col": "paint_color", "master_pct": 38.56, "ready_pct": 38.66, "master_cnt": 96547, "ready_cnt": 79344}, {"col": "type", "master_pct": 34.2, "ready_pct": 34.42, "master_cnt": 85622, "ready_cnt": 70641}, {"col": "odometer", "master_pct": 27.22, "ready_pct": 27.03, "master_cnt": 68145, "ready_cnt": 55489}, {"col": "cylinders", "master_pct": 24.26, "ready_pct": 24.35, "master_cnt": 60732, "ready_cnt": 49975}, {"col": "manufacturer", "master_pct": 21.31, "ready_pct": 21.56, "master_cnt": 53364, "ready_cnt": 44257}, {"col": "transmission", "master_pct": 19.26, "ready_pct": 19.53, "master_cnt": 48225, "ready_cnt": 40084}, {"col": "state", "master_pct": 19.19, "ready_pct": 18.91, "master_cnt": 48050, "ready_cnt": 38819}, {"col": "title_status", "master_pct": 17.49, "ready_pct": 17.58, "master_cnt": 43797, "ready_cnt": 36078}, {"col": "car_age", "master_pct": 15.16, "ready_pct": 14.94, "master_cnt": 37945, "ready_cnt": 30671}, {"col": "fuel", "master_pct": 12.36, "ready_pct": 12.32, "master_cnt": 30952, "ready_cnt": 25285}], "types": [{"type": "sedan", "master_rows": 45823, "ready_rows": 37508, "retention_pct": 81.9, "master_median": 10500.0, "ready_median": 10350.0}, {"type": "suv", "master_rows": 40479, "ready_rows": 33087, "retention_pct": 81.7, "master_median": 13995.0, "ready_median": 13900.0}, {"type": "pickup", "master_rows": 18394, "ready_rows": 15077, "retention_pct": 82.0, "master_median": 26500.0, "ready_median": 25995.0}, {"type": "truck", "master_rows": 15680, "ready_rows": 12936, "retention_pct": 82.5, "master_median": 21990.0, "ready_median": 21750.0}, {"type": "other", "master_rows": 9559, "ready_rows": 7765, "retention_pct": 81.2, "master_median": 26590.0, "ready_median": 25990.0}, {"type": "hatchback", "master_rows": 8911, "ready_rows": 7186, "retention_pct": 80.6, "master_median": 13590.0, "ready_median": 13109.0}, {"type": "coupe", "master_rows": 8674, "ready_rows": 7055, "retention_pct": 81.3, "master_median": 18333.0, "ready_median": 17991.0}, {"type": "wagon", "master_rows": 5562, "ready_rows": 4465, "retention_pct": 80.3, "master_median": 12995.0, "ready_median": 12977.0}, {"type": "van", "master_rows": 4284, "ready_rows": 3523, "retention_pct": 82.2, "master_median": 14995.0, "ready_median": 14980.0}, {"type": "convertible", "master_rows": 3727, "ready_rows": 3039, "retention_pct": 81.5, "master_median": 14500.0, "ready_median": 14499.0}]}, "eda": {"data_file": "PRJ12_Large_ModelReady.csv", "rows": 205257, "target": "price", "price_unit": "USD asking price", "observational_unit": "one Craigslist listing record (not a verified distinct vehicle)", "price_summary": {"count": 205257.0, "mean": 17212.226, "std": 14784.608, "min": 500.0, "10%": 3900.0, "25%": 6990.0, "50%": 13850.0, "75%": 24990.0, "90%": 34999.0, "95%": 39995.0, "99%": 50953.0, "max": 250000.0}, "missing": {"price": {"count": 0, "percentage": 0.0}, "car_age": {"count": 30671, "percentage": 14.943}, "odometer": {"count": 55489, "percentage": 27.034}, "cylinders": {"count": 49975, "percentage": 24.348}, "manufacturer": {"count": 44257, "percentage": 21.562}, "condition": {"count": 96862, "percentage": 47.191}, "fuel": {"count": 25285, "percentage": 12.319}, "title_status": {"count": 36078, "percentage": 17.577}, "transmission": {"count": 40084, "percentage": 19.529}, "drive": {"count": 83097, "percentage": 40.484}, "type": {"count": 70641, "percentage": 34.416}, "paint_color": {"count": 79344, "percentage": 38.656}, "state": {"count": 38819, "percentage": 18.912}}, "correlations_spearman": {"car_age": {"complete_pairs": 174586, "rho": -0.689121, "pvalue": 0.0, "remark": "Unadjusted rank correlation; not a causal effect."}, "odometer": {"complete_pairs": 149768, "rho": -0.551227, "pvalue": 0.0, "remark": "Unadjusted rank correlation; not a causal effect."}, "cylinders": {"complete_pairs": 155282, "rho": 0.231094, "pvalue": 0.0, "remark": "Unadjusted rank correlation; not a causal effect."}}, "kruskal_condition": {"groups_included": ["excellent", "fair", "good", "like new", "new", "salvage"], "rows_included": 108395, "H": 9150.2918, "pvalue": 0.0, "remark": "Association across observed condition groups; unadjusted, no causality claimed."}}, "pranges": [{"price_range": "500–4,999", "rows": 33027, "mean_price": 3215.3426590365457, "median_price": 3495.0, "pct_total": 16.091}, {"price_range": "5,000–9,999", "rows": 48853, "mean_price": 7637.103944486521, "median_price": 7500.0, "pct_total": 23.801}, {"price_range": "10,000–19,999", "rows": 55891, "mean_price": 15017.701973484103, "median_price": 14995.0, "pct_total": 27.23}, {"price_range": "20,000–29,999", "rows": 34573, "mean_price": 25237.62829375524, "median_price": 24995.0, "pct_total": 16.844}, {"price_range": "30,000–49,999", "rows": 30705, "mean_price": 37550.00198664713, "median_price": 36590.0, "pct_total": 14.959}, {"price_range": "50,000–250,000", "rows": 2208, "mean_price": 85495.26313405797, "median_price": 53521.0, "pct_total": 1.076}], "mfr": [{"manufacturer": "ford", "rows": 26344, "median_price": 14991.0, "mean_price": 18476.363612207715, "q1_price": 7500.0, "q3_price": 26995.0, "pct_total": 12.835}, {"manufacturer": "chevrolet", "rows": 20035, "median_price": 13990.0, "mean_price": 17636.504067881207, "q1_price": 6990.0, "q3_price": 25000.0, "pct_total": 9.761}, {"manufacturer": "toyota", "rows": 14638, "median_price": 11988.0, "mean_price": 15919.579792321356, "q1_price": 6499.0, "q3_price": 22500.0, "pct_total": 7.132}, {"manufacturer": "honda", "rows": 9748, "median_price": 8995.0, "mean_price": 11887.902236356176, "q1_price": 5198.5, "q3_price": 15958.75, "pct_total": 4.749}, {"manufacturer": "nissan", "rows": 8088, "median_price": 9995.0, "mean_price": 12862.08803165183, "q1_price": 5995.0, "q3_price": 16977.0, "pct_total": 3.94}, {"manufacturer": "jeep", "rows": 7274, "median_price": 16995.0, "mean_price": 19301.62537805884, "q1_price": 8900.0, "q3_price": 27000.0, "pct_total": 3.544}, {"manufacturer": "ram", "rows": 6019, "median_price": 26500.0, "mean_price": 26628.818408373485, "q1_price": 15995.0, "q3_price": 35590.0, "pct_total": 2.932}, {"manufacturer": "gmc", "rows": 5929, "median_price": 18494.0, "mean_price": 21154.867937257543, "q1_price": 9500.0, "q3_price": 30990.0, "pct_total": 2.889}, {"manufacturer": "bmw", "rows": 5894, "median_price": 16500.0, "mean_price": 19702.343909060062, "q1_price": 9500.0, "q3_price": 27990.0, "pct_total": 2.872}, {"manufacturer": "dodge", "rows": 5127, "median_price": 10995.0, "mean_price": 15345.453091476496, "q1_price": 5977.5, "q3_price": 21999.0, "pct_total": 2.498}, {"manufacturer": "subaru", "rows": 4394, "median_price": 10999.0, "mean_price": 14124.03550295858, "q1_price": 6900.0, "q3_price": 19500.0, "pct_total": 2.141}, {"manufacturer": "mercedes-benz", "rows": 4301, "median_price": 17875.0, "mean_price": 20335.720762613342, "q1_price": 9800.0, "q3_price": 28590.0, "pct_total": 2.095}, {"manufacturer": "hyundai", "rows": 4234, "median_price": 9999.5, "mean_price": 12307.115257439773, "q1_price": 6400.0, "q3_price": 16887.5, "pct_total": 2.063}, {"manufacturer": "volkswagen", "rows": 3875, "median_price": 10995.0, "mean_price": 13692.336, "q1_price": 6500.0, "q3_price": 17990.0, "pct_total": 1.888}, {"manufacturer": "lexus", "rows": 3503, "median_price": 18595.0, "mean_price": 20064.1133314302, "q1_price": 9897.5, "q3_price": 28905.0, "pct_total": 1.707}], "val_models": [{"model": "Histogram Gradient Boosting", "train_rows": 123144, "validation_rows": 41061, "r2": 0.48867, "mae_usd": 4857.9, "rmse_usd": 10308.38}, {"model": "Random Forest", "train_rows": 123144, "validation_rows": 41061, "r2": 0.4579, "mae_usd": 5409.82, "rmse_usd": 10613.98}, {"model": "Ridge Regression", "train_rows": 123144, "validation_rows": 41061, "r2": 0.40716, "mae_usd": 6149.19, "rmse_usd": 11099.66}, {"model": "Baseline median", "train_rows": 123144, "validation_rows": 41061, "r2": -0.05206, "mae_usd": 10108.54, "rmse_usd": 14786.36}], "final": {"model_selected_on_validation": "Histogram Gradient Boosting", "total_rows": 205257, "train_rows": 123144, "validation_rows": 41061, "final_fit_train_plus_validation_rows": 164205, "test_rows": 41052, "r2": 0.44838, "mae_usd": 4896.65, "rmse_usd": 11259.1, "mape_pct": 67.05, "ram_before_mb": 105.25, "ram_after_category_mb": 22.91, "note": "Test not used to pick the model in this run; earlier explorations used the same overall dataset."}, "err_price": [{"price_range_usd": "500-4,999", "rows": 6692, "test_share_pct": 16.3, "median_actual_usd": 3499.0, "mae_usd": 4283.17, "median_absolute_error_usd": 2604.93, "within_5000_usd_pct": 75.99}, {"price_range_usd": "5,000-9,999", "rows": 9732, "test_share_pct": 23.71, "median_actual_usd": 7500.0, "mae_usd": 3244.37, "median_absolute_error_usd": 2007.92, "within_5000_usd_pct": 80.43}, {"price_range_usd": "10,000-19,999", "rows": 11160, "test_share_pct": 27.19, "median_actual_usd": 14995.0, "mae_usd": 3634.71, "median_absolute_error_usd": 2847.85, "within_5000_usd_pct": 74.24}, {"price_range_usd": "20,000-29,999", "rows": 6925, "test_share_pct": 16.87, "median_actual_usd": 24995.0, "mae_usd": 4319.48, "median_absolute_error_usd": 3405.61, "within_5000_usd_pct": 67.18}, {"price_range_usd": "30,000-49,999", "rows": 6083, "test_share_pct": 14.82, "median_actual_usd": 36590.0, "mae_usd": 6936.82, "median_absolute_error_usd": 5360.85, "within_5000_usd_pct": 47.58}, {"price_range_usd": "50,000-250,000", "rows": 460, "test_share_pct": 1.12, "median_actual_usd": 53750.0, "mae_usd": 61103.17, "median_absolute_error_usd": 21737.67, "within_5000_usd_pct": 0.0}], "perm_imp": [{"feature": "car_age", "mae_increase_usd": 4028.04, "std_usd": 79.43}, {"feature": "odometer", "mae_increase_usd": 1139.25, "std_usd": 63.9}, {"feature": "cylinders", "mae_increase_usd": 904.27, "std_usd": 76.62}, {"feature": "manufacturer", "mae_increase_usd": 640.24, "std_usd": 26.04}, {"feature": "type", "mae_increase_usd": 514.29, "std_usd": 2.64}, {"feature": "fuel", "mae_increase_usd": 474.5, "std_usd": 0.74}, {"feature": "drive", "mae_increase_usd": 456.68, "std_usd": 25.05}, {"feature": "condition", "mae_increase_usd": 107.14, "std_usd": 2.74}, {"feature": "state", "mae_increase_usd": 89.95, "std_usd": 3.78}, {"feature": "transmission", "mae_increase_usd": 75.99, "std_usd": 8.69}, {"feature": "title_status", "mae_increase_usd": 68.86, "std_usd": 4.96}, {"feature": "paint_color", "mae_increase_usd": 20.96, "std_usd": 4.77}]};
+    const cfg = { responsive: true, displaylogo: false };
+    const baseLayout = {
+      paper_bgcolor: '#ffffff',
+      plot_bgcolor: '#ffffff',
+      font: { family: '-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif', color: '#0f172a', size: 12 },
+      margin: { t: 18, r: 22, b: 48, l: 75 },
+      xaxis: { gridcolor: '#e2e8f0', zerolinecolor: '#cbd5e1' },
+      yaxis: { gridcolor: '#e2e8f0', zerolinecolor: '#cbd5e1' },
+    };
+
+    function fmtNum(v, dec=0) {
+      return Number(v).toLocaleString('vi-VN', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+      window.dispatchEvent(new Event('resize'));
+    }
+
+    // 1. Retention chart
+    (function() {
+      const a = D.dash.audit;
+      const y = ['Loại: Price > 250k USD', 'Loại: Price < 500 USD', 'Loại: Price lỗi/thiếu', 'Giữ lại (ModelReady)', 'Tổng 5 CSV nguồn'];
+      const x = [a.above_250k, a.below_500, a.unparseable, a.ready_total, a.raw_total];
+      const colors = ['#f97316', '#f59e0b', '#ff5a36', '#0284c7', '#1e293b'];
+      const txt = x.map(v => `${fmtNum(v)} (${fmtNum(v*100/a.raw_total, 2)}%)`);
+      Plotly.newPlot('chartRetention', [{
+        type: 'bar', orientation: 'h', y, x, text: txt, textposition: 'outside',
+        marker: { color: colors, line: { width: 0 } },
+        hovertemplate: '%{y}<br>Số dòng: <b>%{x:,}</b><extra></extra>'
+      }], {
+        ...baseLayout,
+        margin: { t: 14, r: 105, b: 42, l: 155 },
+        xaxis: { ...baseLayout.xaxis, range: [0, a.raw_total * 1.32], title: 'Số dòng (tin rao)' },
+      }, cfg);
+    })();
+
+    // 2. Histogram toggle
+    function renderHist(mode, btn) {
+      if (btn) {
+        btn.parentElement.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+      const h = D.dash.hist;
+      const traces = [];
+      if (mode === 'both' || mode === 'raw') {
+        traces.push({
+          type: 'bar', name: 'Chưa lọc (Master có giá >0)',
+          x: h.centers_log10, y: h.master_counts,
+          customdata: h.price_labels,
+          marker: { color: 'rgba(255, 90, 54, 0.55)', line: { color: '#ff5a36', width: 0.7 } },
+          hovertemplate: 'Giá khoảng ~<b>%{customdata:,} USD</b><br>Chưa lọc: <b>%{y:,}</b> tin<extra></extra>'
+        });
+      }
+      if (mode === 'both' || mode === 'ready') {
+        traces.push({
+          type: 'bar', name: 'Đã lọc (ModelReady)',
+          x: h.centers_log10, y: h.ready_counts,
+          customdata: h.price_labels,
+          marker: { color: 'rgba(2, 132, 199, 0.78)', line: { color: '#0369a1', width: 0.7 } },
+          hovertemplate: 'Giá khoảng ~<b>%{customdata:,} USD</b><br>Đã lọc: <b>%{y:,}</b> tin<extra></extra>'
+        });
+      }
+      const tickVals = [500, 2000, 10000, 50000, 250000, 1000000, 10000000, 50000000];
+      const tickTxt = ['$500', '$2k', '$10k', '$50k', '$250k', '$1M', '$10M', '$50M'];
+      Plotly.newPlot('chartHist', traces, {
+        ...baseLayout,
+        barmode: 'overlay',
+        margin: { t: 16, r: 18, b: 46, l: 60 },
+        legend: { orientation: 'h', y: 1.12, x: 0 },
+        xaxis: { ...baseLayout.xaxis, tickvals: tickVals.map(v => Math.log10(v)), ticktext: tickTxt, title: 'Giá rao bán (USD, thang log10)' },
+        yaxis: { ...baseLayout.yaxis, title: 'Số tin rao' },
+        shapes: [
+          { type: 'line', x0: Math.log10(500), x1: Math.log10(500), y0: 0, y1: 1, yref: 'paper', line: { color: '#dc2626', dash: 'dash', width: 1.5 } },
+          { type: 'line', x0: Math.log10(250000), x1: Math.log10(250000), y0: 0, y1: 1, yref: 'paper', line: { color: '#dc2626', dash: 'dash', width: 1.5 } },
+        ],
+      }, cfg);
+    }
+    renderHist('both');
+
+    // 3. Missing comparison
+    function renderMissing(limit, btn) {
+      if (btn) {
+        btn.parentElement.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+      const items = D.dash.missing.slice(0, limit).slice().reverse();
+      Plotly.newPlot('chartMissing', [
+        {
+          type: 'bar', orientation: 'h', name: 'Chưa lọc (Master)',
+          y: items.map(i => i.col), x: items.map(i => i.master_pct),
+          marker: { color: '#ff5a36' },
+          hovertemplate: '%{y} (Chưa lọc): <b>%{x}%</b><extra></extra>'
+        },
+        {
+          type: 'bar', orientation: 'h', name: 'Đã lọc (ModelReady)',
+          y: items.map(i => i.col), x: items.map(i => i.ready_pct),
+          marker: { color: '#0284c7' },
+          hovertemplate: '%{y} (Đã lọc): <b>%{x}%</b><extra></extra>'
+        }
+      ], {
+        ...baseLayout,
+        barmode: 'group',
+        margin: { t: 16, r: 20, b: 44, l: 105 },
+        legend: { orientation: 'h', y: 1.12, x: 0 },
+        xaxis: { ...baseLayout.xaxis, range: [0, 54], title: 'Tỷ lệ thiếu (%)' },
+      }, cfg);
+    }
+    renderMissing(9);
+
+    // 4. Vehicle types comparison
+    function renderTypes(limit, btn) {
+      if (btn) {
+        btn.parentElement.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+      const items = D.dash.types.slice(0, limit);
+      Plotly.newPlot('chartTypes', [
+        {
+          type: 'bar', name: 'Chưa lọc (Master có giá)',
+          x: items.map(i => i.type), y: items.map(i => i.master_median),
+          marker: { color: '#f59e0b' },
+          customdata: items.map(i => i.master_rows),
+          hovertemplate: '%{x} (Chưa lọc)<br>Median: <b>%{y:,} USD</b><br>Số tin: %{customdata:,}<extra></extra>'
+        },
+        {
+          type: 'bar', name: 'Đã lọc (ModelReady)',
+          x: items.map(i => i.type), y: items.map(i => i.ready_median),
+          marker: { color: '#059669' },
+          text: items.map(i => i.retention_pct + '%'), textposition: 'outside',
+          customdata: items.map(i => i.ready_rows),
+          hovertemplate: '%{x} (Đã lọc)<br>Median: <b>%{y:,} USD</b><br>Số tin: %{customdata:,}<extra></extra>'
+        }
+      ], {
+        ...baseLayout,
+        barmode: 'group',
+        margin: { t: 22, r: 16, b: 44, l: 64 },
+        legend: { orientation: 'h', y: 1.12, x: 0 },
+        yaxis: { ...baseLayout.yaxis, title: 'Giá trung vị (USD)', range: [0, 32000] },
+      }, cfg);
+    }
+    renderTypes(6);
+
+    // 5. EDA Price Ranges
+    (function() {
+      const pr = D.pranges;
+      Plotly.newPlot('chartPriceRanges', [{
+        type: 'bar',
+        x: pr.map(r => r.price_range + ' USD'),
+        y: pr.map(r => r.rows),
+        text: pr.map(r => fmtNum(r.pct_total, 1) + '%'),
+        textposition: 'outside',
+        marker: { color: ['#06b6d4', '#0284c7', '#4f46e5', '#7c3aed', '#f59e0b', '#ff5a36'] },
+        hovertemplate: '%{x}<br>Số tin: <b>%{y:,}</b> (%{text})<extra></extra>'
+      }], {
+        ...baseLayout,
+        margin: { t: 20, r: 16, b: 54, l: 65 },
+        yaxis: { ...baseLayout.yaxis, title: 'Số tin rao', range: [0, 66000] },
+      }, cfg);
+    })();
+
+    // 6. EDA Manufacturers
+    function renderMfr(limit, btn) {
+      if (btn) {
+        btn.parentElement.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+      const items = D.mfr.slice(0, limit);
+      Plotly.newPlot('chartMfr', [
+        {
+          type: 'bar', name: 'Số tin rao',
+          x: items.map(i => i.manufacturer), y: items.map(i => i.rows),
+          marker: { color: '#0284c7' },
+          hovertemplate: '%{x}<br>Số lượng: <b>%{y:,}</b><extra></extra>'
+        },
+        {
+          type: 'scatter', mode: 'lines+markers', name: 'Median Price (USD)', yaxis: 'y2',
+          x: items.map(i => i.manufacturer), y: items.map(i => i.median_price),
+          line: { color: '#ff5a36', width: 3 }, marker: { size: 8, color: '#ff5a36' },
+          hovertemplate: '%{x}<br>Giá trung vị: <b>%{y:,} USD</b><extra></extra>'
+        }
+      ], {
+        ...baseLayout,
+        margin: { t: 18, r: 65, b: 56, l: 62 },
+        legend: { orientation: 'h', y: 1.12, x: 0 },
+        yaxis: { ...baseLayout.yaxis, title: 'Số tin rao' },
+        yaxis2: { title: 'Giá trung vị (USD)', overlaying: 'y', side: 'right', showgrid: false },
+      }, cfg);
+    }
+    renderMfr(8);
+
+    // 7. Model comparison
+    function renderModels(metric, btn) {
+      if (btn) {
+        btn.parentElement.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+      const items = D.val_models.slice().reverse();
+      const labels = { mae_usd: 'MAE Validation (USD - thấp hơn tốt hơn)', rmse_usd: 'RMSE Validation (USD - thấp hơn tốt hơn)', r2: 'R² Validation (cao hơn tốt hơn)' };
+      const colors = items.map(i => i.model.includes('Histogram') ? '#059669' : (i.model.includes('Baseline') ? '#94a3b8' : '#4f46e5'));
+      Plotly.newPlot('chartModels', [{
+        type: 'bar', orientation: 'h',
+        y: items.map(i => i.model),
+        x: items.map(i => i[metric]),
+        text: items.map(i => metric === 'r2' ? fmtNum(i[metric], 4) : fmtNum(i[metric], 2)),
+        textposition: 'outside',
+        marker: { color: colors },
+        hovertemplate: '%{y}<br>' + metric + ': <b>%{x}</b><extra></extra>'
+      }], {
+        ...baseLayout,
+        margin: { t: 18, r: 78, b: 48, l: 175 },
+        xaxis: { ...baseLayout.xaxis, title: labels[metric], range: metric === 'r2' ? [-0.15, 0.62] : [0, Math.max(...items.map(i => i[metric])) * 1.22] },
+      }, cfg);
+    }
+    renderModels('mae_usd');
+
+    // 8. Error by price segment
+    (function() {
+      const items = D.err_price;
+      Plotly.newPlot('chartErrPrice', [
+        {
+          type: 'bar', name: 'MAE (USD)',
+          x: items.map(i => i.price_range_usd.replace(/,/g, '.')),
+          y: items.map(i => i.mae_usd),
+          marker: { color: ['#0284c7', '#059669', '#0284c7', '#4f46e5', '#f59e0b', '#ff5a36'] },
+          text: items.map(i => fmtNum(i.mae_usd, 0)), textposition: 'outside',
+          hovertemplate: '%{x} USD<br>MAE: <b>%{y:,} USD</b><extra></extra>'
+        },
+        {
+          type: 'scatter', mode: 'lines+markers', name: 'Median AE (USD)',
+          x: items.map(i => i.price_range_usd.replace(/,/g, '.')),
+          y: items.map(i => i.median_absolute_error_usd),
+          line: { color: '#0f172a', width: 2.5, dash: 'dot' }, marker: { size: 8, color: '#0f172a' },
+          hovertemplate: '%{x} USD<br>Median AE: <b>%{y:,} USD</b><extra></extra>'
+        }
+      ], {
+        ...baseLayout,
+        margin: { t: 22, r: 22, b: 54, l: 68 },
+        legend: { orientation: 'h', y: 1.12, x: 0 },
+        yaxis: { ...baseLayout.yaxis, title: 'Sai số (USD)', range: [0, 72000] },
+      }, cfg);
+    })();
+
+    // 9. Permutation importance (all 12 features)
+    (function() {
+      const items = D.perm_imp.slice().reverse();
+      Plotly.newPlot('chartImp', [{
+        type: 'bar', orientation: 'h',
+        y: items.map(i => i.feature),
+        x: items.map(i => i.mae_increase_usd),
+        error_x: { type: 'data', array: items.map(i => i.std_usd), visible: true, color: '#0f172a' },
+        text: items.map(i => '+' + fmtNum(i.mae_increase_usd, 2) + ' USD'),
+        textposition: 'outside',
+        marker: { color: items.map((i, idx) => idx >= 10 ? '#ff5a36' : (idx >= 7 ? '#0284c7' : '#059669')) },
+        hovertemplate: 'Feature: <b>%{y}</b><br>Tăng MAE: <b>+%{x:,} USD</b><extra></extra>'
+      }], {
+        ...baseLayout,
+        margin: { t: 18, r: 105, b: 48, l: 115 },
+        xaxis: { ...baseLayout.xaxis, title: 'Mức tăng MAE khi hoán vị trên Validation (USD)', range: [0, 4800] },
+      }, cfg);
+    })();
+  </script>
+</body>
+</html>
